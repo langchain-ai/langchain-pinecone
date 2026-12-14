@@ -5,7 +5,7 @@ build-backend = "pdm.backend"
 [project]
 authors = []
 license = { text = "MIT" }
-requires-python = "<3.14,>=3.10"
+requires-python = "<3.14,>=3.11"
 dependencies = [
     "langchain-core<2.0.0,>=1.2.11",
     "pinecone[asyncio]>=6.0.0",
@@ -43,7 +43,7 @@ codespell = ["codespell<3.0.0,>=2.2.0"]
 test_integration = []
 lint = ["ruff<1.0,>=0.5"]
 dev = [
-    "ipykernel>=6.29.5; python_version >= '3.11'",
+    "ipykernel>=6.29.5",
     "langchain-core",
     "marimo>=0.9,<1.0",
     "pip>=25.0.1",
