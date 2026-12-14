@@ -43,7 +43,7 @@ codespell = ["codespell<3.0.0,>=2.2.0"]
 test_integration = []
 lint = ["ruff<1.0,>=0.5"]
 dev = [
-    "ipykernel>=6.29.5",
+    "ipykernel>=6.29.5; python_version >= '3.11'",
     "langchain-core",
     "marimo>=0.9,<1.0",
     "pip>=25.0.1",
