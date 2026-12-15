@@ -14,7 +14,7 @@ dependencies = [
     "pydantic>=2.11.1",
 ]
 name = "langchain-pinecone"
-version = "0.2.13"
+version = "0.3.0"
 description = "An integration package connecting Pinecone and LangChain"
 readme = "README.md"
 
