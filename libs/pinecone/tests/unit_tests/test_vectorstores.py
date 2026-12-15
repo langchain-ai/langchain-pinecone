@@ -45,8 +45,7 @@ def mock_sparse_embedding(mocker: MockerFixture) -> AsyncMockType:
 @pytest.fixture
 def mock_async_index(mocker: MockerFixture) -> MockType:
     """Fixture for mock async index."""
-    # Import the actual _IndexAsyncio class to use as spec
-    from pinecone.data import _IndexAsyncio  # type:ignore[import-untyped]
+    from langchain_pinecone.vectorstores import _IndexAsyncio
 
     mock_async_index = mocker.Mock(spec=_IndexAsyncio)
     mock_async_index.config = mocker.Mock()
@@ -64,8 +63,7 @@ def mock_async_index(mocker: MockerFixture) -> MockType:
 @pytest.fixture
 def mock_index(mocker: MockerFixture) -> MockType:
     """Fixture for mock async index."""
-    # Import the actual _IndexAsyncio class to use as spec
-    from pinecone.data import _Index
+    from langchain_pinecone.vectorstores import _Index
 
     mock_index = mocker.Mock(spec=_Index)
     mock_index.config = mocker.Mock()
