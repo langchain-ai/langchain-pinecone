@@ -7,6 +7,10 @@ on:
         required: true
         type: string
         description: "From which folder this pipeline executes"
+      allow-integration-test-failures:
+        type: boolean
+        default: false
+        description: "Allow live Pinecone integration test failures without blocking the release"
   workflow_dispatch:
     inputs:
       working-directory:
@@ -17,7 +21,11 @@ on:
         required: false
         type: boolean
         default: false
-        description: "Release from a non-master branch (danger!)"
+        description: "Release from a branch other than main (danger!)"
+      allow-integration-test-failures:
+        type: boolean
+        default: false
+        description: "Allow live Pinecone integration test failures without blocking the release"
 
 permissions:
   contents: read
@@ -31,7 +39,7 @@ env:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/master' || inputs.dangerous-nonmaster-release
+    if: github.ref == 'refs/heads/main' || inputs.dangerous-nonmaster-release
     runs-on: ubuntu-latest
 
     outputs:
@@ -175,13 +183,16 @@ jobs:
         run: make tests
         working-directory: ${{ inputs.working-directory }}
 
+      - name: Install integration test dependencies
+        run: uv sync --group test --group test_integration
+        working-directory: ${{ inputs.working-directory }}
+
       - name: Run integration tests
+        continue-on-error: ${{ inputs.allow-integration-test-failures }}
         env:
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
           PINECONE_ENVIRONMENT: ${{ secrets.PINECONE_ENVIRONMENT }}
-        run: |
-          uv sync --group test --group test_integration
-          make integration_tests
+        run: make integration_tests
         working-directory: ${{ inputs.working-directory }}
 
       - name: Get minimum versions
