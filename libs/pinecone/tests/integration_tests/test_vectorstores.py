@@ -535,7 +535,6 @@ class TestPinecone:
         # only focused on this namespace now
         # assert index_stats["total_vector_count"] == len(texts) * 2
 
-    @pytest.mark.xfail(reason="relevance score just over 1")
     def test_relevance_score_bound(self, embeddings: PineconeEmbeddings) -> None:
         """Ensures all relevance scores are between 0 and 1."""
         texts = ["foo", "bar", "baz"]
@@ -557,7 +556,6 @@ class TestPinecone:
         )
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(reason="relevance score just over 1")
     async def test_arelevance_score_bound(self, embeddings: PineconeEmbeddings) -> None:
         """Ensures all relevance scores are between 0 and 1."""
         texts = ["foo", "bar", "baz"]
