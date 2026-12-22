@@ -1077,8 +1077,101 @@ def test_select_relevance_score_fn_raises_for_unknown_strategy(
 def test_cosine_relevance_score_fn() -> None:
     """_cosine_relevance_score_fn maps Pinecone's [-1, 1] score to [0, 1] via (score + 1) / 2."""
     assert PineconeVectorStore._cosine_relevance_score_fn(-1.0) == pytest.approx(0.0)
-    assert PineconeVectorStore._cosine_relevance_score_fn(1.0) == pytest.approx(1.0)
+    assert PineconeVectorStore._cosine_relevance_score_fn(-0.5) == pytest.approx(0.25)
     assert PineconeVectorStore._cosine_relevance_score_fn(0.0) == pytest.approx(0.5)
+    assert PineconeVectorStore._cosine_relevance_score_fn(0.5) == pytest.approx(0.75)
+    assert PineconeVectorStore._cosine_relevance_score_fn(1.0) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize(
+    ("raw_score", "expected"),
+    [
+        (1.0000001, 1.0),
+        (1.5, 1.0),
+        (-1.0000001, 0.0),
+        (-1.5, 0.0),
+    ],
+)
+def test_cosine_relevance_score_fn_clamps_out_of_bounds(
+    raw_score: float,
+    expected: float,
+) -> None:
+    """_cosine_relevance_score_fn clamps floating-point overshoots to [0.0, 1.0]."""
+    assert PineconeVectorStore._cosine_relevance_score_fn(raw_score) == expected
+
+
+def test_cosine_relevance_score_fn_preserves_nan() -> None:
+    """_cosine_relevance_score_fn preserves NaN instead of clamping it to 1.0."""
+    import math
+
+    assert math.isnan(PineconeVectorStore._cosine_relevance_score_fn(float("nan")))
+
+
+def test_similarity_search_with_relevance_scores_clamps_cosine_overshoot(
+    mock_index: MockType,
+    mock_embedding: AsyncMockType,
+) -> None:
+    """Cosine scores slightly outside [-1, 1] are clamped without out-of-range warnings."""
+    import warnings
+
+    mock_index.query.return_value = {
+        "matches": [
+            {"id": "1", "score": 1.0000001, "metadata": {"text": "high"}},
+            {"id": "2", "score": -1.0000001, "metadata": {"text": "low"}},
+        ]
+    }
+    vectorstore = PineconeVectorStore(
+        index=mock_index,
+        embedding=mock_embedding,
+        text_key="text",
+        distance_strategy=DistanceStrategy.COSINE,
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        results = vectorstore.similarity_search_with_relevance_scores("query", k=2)
+
+    assert [score for _, score in results] == [1.0, 0.0]
+    assert not any(
+        "Relevance scores must be between 0 and 1" in str(w.message) for w in caught
+    )
+
+
+@pytest.mark.asyncio
+async def test_asimilarity_search_with_relevance_scores_clamps_cosine_overshoot(
+    mocker: MockerFixture,
+    mock_index: MockType,
+    mock_async_index: MockType,
+    mock_embedding: AsyncMockType,
+) -> None:
+    """Async cosine scores slightly outside [-1, 1] are clamped without warnings."""
+    import warnings
+
+    mock_embedding.aembed_query = mocker.AsyncMock(return_value=[0.1, 0.2])
+    mock_async_index.query = mocker.AsyncMock(
+        return_value={
+            "matches": [
+                {"id": "1", "score": 1.0000001, "metadata": {"text": "high"}},
+                {"id": "2", "score": -1.0000001, "metadata": {"text": "low"}},
+            ]
+        }
+    )
+    vectorstore = PineconeVectorStore(
+        index=mock_index,
+        embedding=mock_embedding,
+        text_key="text",
+        distance_strategy=DistanceStrategy.COSINE,
+    )
+    vectorstore._async_index = mock_async_index
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        results = await vectorstore.asimilarity_search_with_relevance_scores(
+            "query", k=2
+        )
+
+    assert [score for _, score in results] == [1.0, 0.0]
+    assert not any(
+        "Relevance scores must be between 0 and 1" in str(w.message) for w in caught
+    )
 
 
 def test_sync_query_rejects_applyresult(

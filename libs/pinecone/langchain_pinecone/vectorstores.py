@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import os
 import uuid
 from contextlib import asynccontextmanager
@@ -716,8 +717,15 @@ class PineconeVectorStore(VectorStore):
 
     @staticmethod
     def _cosine_relevance_score_fn(score: float) -> float:
-        """Pinecone returns cosine similarity scores between [-1,1]"""
-        return (score + 1) / 2
+        """Pinecone returns cosine similarity scores between [-1, 1].
+
+        Clamp normalized scores to [0.0, 1.0] to guard against floating-point
+        overshoot slightly outside [-1, 1].
+        """
+        normalized = (score + 1) / 2
+        if math.isnan(normalized):
+            return normalized
+        return max(0.0, min(1.0, normalized))
 
     def max_marginal_relevance_search_by_vector(
         self,
